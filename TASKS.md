@@ -4,8 +4,7 @@
 > Update status by moving tasks between sections. Mirror every change in `docs/tasks-dashboard.html`.
 > Always include the date a task is started or completed.
 >
-> **Planning session in progress.** Plans live in `docs/plans/`. No code until all P1 tasks are planned.
-> Use the Plan agent for each unplanned task. Move to Planning after approval. Move to In Progress when implementation starts.
+> Implementation underway on `feat/scaffold`. Plans implemented: scaffold, company-news-backend, company-news-frontend.
 
 ## Legend
 - Priority: `P0` critical · `P1` high · `P2` medium · `P3` low
@@ -14,45 +13,12 @@
 ---
 
 ## In Progress
-_Nothing in progress yet._
+_Nothing in progress — `feat/scaffold` branch ready for review + merge._
 
 ---
 
 ## Planning
-_Plan written and approved — awaiting implementation._
-
-### Backend + Frontend Scaffold
-Plan: [`docs/plans/2026-05-26_backend-frontend-scaffold.md`](docs/plans/2026-05-26_backend-frontend-scaffold.md) — approved 2026-05-26
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #028 | P1 | `docker-compose.yml` — Postgres service + named volume + db init | `[infra]` | 2026-05-26 |
-| #031 | P1 | Root `package.json` + `concurrently` — `npm start` runs Postgres + backend + frontend | `[infra]` | 2026-05-26 |
-| #029 | P1 | Backend scaffold — Express server, routes folder, pg pool, CORS | `[infra]` | 2026-05-26 |
-| #030 | P1 | DB schema — `storage/migrations/001_init.sql` | `[infra]` | 2026-05-26 |
-| #011b | P1 | Groq SDK integration + LLM routing helper (`backend/src/lib/llm.js`) | `[setup]` | 2026-05-26 |
-| #010 | P1 | Scaffold React + Vite + Tailwind + Zustand + React Router | `[setup]` | 2026-05-25 |
-| #011 | P1 | Recreate `.env.example` (was deleted from repo) | `[setup]` | 2026-05-25 |
-| #011c | P1 | Zustand store schema — define all slices (news, cv, learning, bookmarks) | `[infra]` | 2026-05-26 |
-| #012 | P1 | Build Navbar + routing skeleton — 6 company tabs + 4 feature tabs; company tabs have 6 sub-tabs each | `[infra]` | 2026-05-25 |
-| #015 | P1 | `companies.json` — 6 companies (Anthropic, Google, Meta, Amazon, Microsoft, OpenAI) with slugs + OR-queries | `[company-news]` | 2026-05-25 |
-
-### Company News — Backend
-Plan: [`docs/plans/2026-05-26_company-news-backend.md`](docs/plans/2026-05-26_company-news-backend.md) — approved 2026-05-26
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #013b | P2 | News categorization into sub-tabs via Groq (classify each article into Models / Products / Developments / Research / Funding) | `[company-news]` | 2026-05-26 |
-| #014b | P2 | Groq one-line article summarization integrated into useNews pipeline | `[company-news]` | 2026-05-26 |
-| #032 | P2 | Backend news routes — fetch from Newsdata.io + Groq categorization/summarization, cache in Postgres with 30 min TTL | `[company-news]` | 2026-05-26 |
-
-### Company News — Frontend
-Plan: [`docs/plans/2026-05-26_company-news-frontend.md`](docs/plans/2026-05-26_company-news-frontend.md) — approved 2026-05-26
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #013 | P1 | Generic CompanyTab component — 6 sub-tabs (Models, Products, Developments, Research, Funding, Ecosystem), rendered per slug | `[company-news]` | 2026-05-25 |
-| #014 | P1 | `useNews` hook — fetch, normalize, cache with 30 min TTL | `[company-news]` | 2026-05-25 |
+_Nothing pending planning._
 
 ---
 
@@ -154,3 +120,18 @@ _Nothing in review yet._
 | #009 | P1 | docs/plugins.md — Claude plugin tracker with install status | `[docs]` | 2026-05-25 |
 | #009b | P2 | docs/integration-brief.html — how dashboard + Jarvis connect to website | `[docs]` | 2026-05-25 |
 | #009c | P2 | frontend-design plugin installed and active | `[setup]` | 2026-05-25 |
+| #011 | P1 | Recreate `.env.example` | `[setup]` | 2026-05-27 |
+| #028 | P1 | `docker-compose.yml` — Postgres service + named volume + healthcheck | `[infra]` | 2026-05-27 |
+| #031 | P1 | Root `package.json` + `concurrently` — `npm start` orchestration | `[infra]` | 2026-05-27 |
+| #029 | P1 | Backend scaffold — Express server, routes folder, pg pool, CORS | `[infra]` | 2026-05-27 |
+| #030 | P1 | DB schema — `storage/migrations/001_init.sql` (7 tables) | `[infra]` | 2026-05-27 |
+| #011b | P1 | Groq SDK integration + LLM routing helper (`backend/src/lib/llm.js`) | `[setup]` | 2026-05-27 |
+| #010 | P1 | Scaffold React + Vite + Tailwind + Zustand + React Router | `[setup]` | 2026-05-27 |
+| #011c | P1 | Zustand store schema — 4 slices (news, cv, learning, bookmarks) | `[infra]` | 2026-05-27 |
+| #012 | P1 | Navbar + routing skeleton — 6 company tabs + 4 feature tabs | `[infra]` | 2026-05-27 |
+| #015 | P1 | `companies.json` — 6 companies with slugs + OR-queries | `[company-news]` | 2026-05-27 |
+| #013b | P2 | News categorization via Groq (JSON mode, 5 categories) | `[company-news]` | 2026-05-27 |
+| #014b | P2 | Groq one-line article summarization | `[company-news]` | 2026-05-27 |
+| #032 | P2 | Backend news route — Newsdata.io fetch + Groq enrich + Postgres 30-min cache | `[company-news]` | 2026-05-27 |
+| #013 | P1 | Generic CompanyTab — 6 sub-tabs, wired to real news data | `[company-news]` | 2026-05-27 |
+| #014 | P1 | `useNews` hook — fetch, Zustand cache, AbortController | `[company-news]` | 2026-05-27 |
