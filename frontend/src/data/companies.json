@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "anthropic",
+    "name": "Anthropic",
+    "color": "#D97757",
+    "newsQuery": "Anthropic OR Claude AI OR Claude model"
+  },
+  {
+    "slug": "google",
+    "name": "Google",
+    "color": "#4285F4",
+    "newsQuery": "Google DeepMind OR Gemini OR Google AI"
+  },
+  {
+    "slug": "meta",
+    "name": "Meta",
+    "color": "#1877F2",
+    "newsQuery": "Meta AI OR LLaMA OR Meta GenAI"
+  },
+  {
+    "slug": "amazon",
+    "name": "Amazon",
+    "color": "#FF9900",
+    "newsQuery": "AWS Bedrock OR Amazon Q OR Amazon Titan"
+  },
+  {
+    "slug": "microsoft",
+    "name": "Microsoft",
+    "color": "#0078D4",
+    "newsQuery": "Microsoft Copilot OR Azure OpenAI OR Phi-3"
+  },
+  {
+    "slug": "openai",
+    "name": "OpenAI",
+    "color": "#10A37F",
+    "newsQuery": "OpenAI OR ChatGPT OR GPT-4"
+  }
+]
