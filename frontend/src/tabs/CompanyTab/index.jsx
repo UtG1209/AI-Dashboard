@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import companies from '../../data/companies.json';
+import { useNews } from '../../hooks/useNews';
+import ArticleList from '../../components/ArticleList';
 
 const SUB_TABS = [
   { key: 'models',       label: 'Models' },
@@ -11,6 +13,8 @@ const SUB_TABS = [
   { key: 'ecosystem',    label: 'Ecosystem' },
 ];
 
+const NEWS_CATEGORIES = new Set(['models', 'products', 'developments', 'research', 'funding']);
+
 export default function CompanyTab() {
   const { slug } = useParams();
   const company = useMemo(
@@ -18,6 +22,7 @@ export default function CompanyTab() {
     [slug]
   );
   const [active, setActive] = useState('models');
+  const { articles, loading, error } = useNews(slug);
 
   if (!company) {
     return (
@@ -66,10 +71,19 @@ export default function CompanyTab() {
         })}
       </nav>
 
-      <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
-        <p className="text-slate-500">
-          {SUB_TABS.find((t) => t.key === active)?.label} coming soon.
-        </p>
+      <div className="mt-6">
+        {NEWS_CATEGORIES.has(active) ? (
+          <ArticleList
+            category={active}
+            articles={articles}
+            loading={loading}
+            error={error}
+          />
+        ) : (
+          <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
+            Ecosystem panel coming soon (task #016).
+          </div>
+        )}
       </div>
     </section>
   );
