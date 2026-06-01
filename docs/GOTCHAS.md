@@ -140,6 +140,25 @@ const groq = new Groq({ apiKey: import.meta.env.VITE_GROQ_API_KEY });
 ### Backend `.env` Path — Monorepo Root
 - **Decision:** `backend/src/index.js` loads `.env` from the repo root (`../../.env` relative to `src/`). This works because the backend lives at `backend/src/` and the `.env` is at the root. Do not move the `.env` into the `backend/` folder — it must stay at root so both frontend (Vite reads it via `envDir: '../'`) and backend share one file.
 
+### Groq Free Tier — 6,000 TPM Limit Causes 429 on First News Fetch
+- **Problem:** On first load, 10 articles × 2 Groq calls each = 20 calls in rapid succession. Each call uses ~300 tokens; 10 articles = ~6,000 tokens which hits the free-tier TPM limit immediately, causing all `classifyArticle` calls to fail and every article to fall back to `developments` category.
+- **Fix:** Added 3-second delay between articles in `enrichAndUpsert` (spreads 10 articles over ~30s). Added `groqWithRetry` helper in `llm.js` that retries up to 3 times on 429 with a 2.5s backoff before giving up and returning the fallback.
+- **UX:** First-time fetch takes ~30 seconds per company. Subsequent loads within 30 min are instant from Postgres cache.
+
+### Newsdata.io — `from_date` Not Supported on Free `/news` Endpoint
+- **Problem:** `from_date` / `to_date` parameters return HTTP 422 on the `/1/news` endpoint. These are only available on the paid `/1/archive` endpoint.
+- **Free tier limitation:** The `/1/news` endpoint returns the latest ~10 articles matching the query (last few hours). No historical date range filtering.
+- **Workaround:** The Postgres cache accumulates articles over time — after a few days of normal usage the DB builds up a useful backlog. Do not attempt to add `from_date` to `/1/news` calls.
+
+### Newsdata.io — 100 Character Query Length Limit (Free Tier)
+- **Problem:** Free tier rejects queries longer than 100 characters with HTTP 422 `UnsupportedQueryLength`.
+- **Fix:** Keep each `newsQuery` in `companies.json` under 100 characters. Use compound phrases (e.g. `"Anthropic Claude"`) to reduce noise without needing many terms. Count chars before updating.
+
+### Newsdata.io — Short Query Terms Cause Junk Results
+- **Problem:** Short terms like `"Anthropic OR Claude AI"` match articles mentioning "Claude" as a person's name or "Anthropic" in unrelated financial/political news. Results were completely irrelevant.
+- **Fix:** Use compound phrases with more context e.g. `"Anthropic Claude OR Claude Sonnet OR Anthropic AI model"`. Longer, more specific terms filter out noise. Always pair the company name with an AI-specific qualifier.
+- **Dedup note:** The same story syndicated across multiple domains will appear as separate rows (different URLs) — this is correct behavior, not a bug.
+
 ### Groq `classifyArticle` — Signature Change from Scaffold Stub
 - **Problem:** The scaffold stub used `classifyArticle(text)` (single arg). The real implementation uses `classifyArticle(title, description)` (two args).
 - **Fix:** Always call with `(title, description)`. The stub returning `'developments'` is fail-soft and will not break anything if called with old signature — but the real Groq call needs both args for accuracy.
@@ -147,11 +166,36 @@ const groq = new Groq({ apiKey: import.meta.env.VITE_GROQ_API_KEY });
 ### Zustand `isStale` — Use `getState()` Not Subscribe
 - **Decision:** `useNews.js` calls `useStore.getState().isStale(slug)` inside a `useEffect` (not via the hook). This avoids re-render loops — calling `useStore()` inside an effect would re-subscribe on every render. Always use `getState()` for one-shot reads inside effects.
 
+## Learning Board
+
+### POST vs GET response envelope inconsistency
+- **Problem:** `POST /api/learning/tasks` (and `/topics`) returns a raw row (`rows[0]`), while `GET /api/learning/tasks` returns a wrapped `{ count, tasks: [...] }`. `useLearning` correctly handles both shapes — `createTask` pushes `res.json()` directly (raw row), `fetchTasks` unpacks `.tasks`. This works but is inconsistent.
+- **Risk:** If `POST /tasks` is ever refactored to match the GET envelope, `createTask` will push `{ count, tasks: [...] }` as a task object into the store, silently breaking every KanbanBoard filter and task card render. Do not change the POST response shape without also updating `useLearning.createTask`.
+
+### `added_at` vs `created_at` column naming
+- **Problem:** The DB schema uses `added_at` (not `created_at`) for `learning_tasks`, and `saved_at` for `learning_task_resources`. Frontend components must use these exact names.
+- **Fix (2026-05-28):** `TaskCard.jsx` was reading `task.created_at` — fixed to `task.added_at`.
+
 ## General
 
 ### API Key Shared in Chat — Session 2026-05-25
 - **Problem:** A NewsAPI key was accidentally pasted into the chat conversation.
 - **Fix:** Key was regenerated immediately. Never paste API keys into chat — always add directly to `.env` file.
+
+## Session 2026-05-29 — Planning Session
+
+### Sub-agents cannot use the Write tool without explicit permission
+- **Problem:** All 5 parallel Plan agents completed their work but were blocked by the Write tool permission guard when trying to save plan files to `docs/plans/`. Each agent returned its plan content as text in its result summary instead.
+- **Fix:** Write plan files from the main Claude Code context (not from sub-agents) using the Write tool directly. Sub-agents are useful for researching and drafting plans, but the main context must write the files.
+- **Pattern going forward:** When dispatching Plan agents in parallel, always expect to write the output files yourself after collecting the agent results.
+
+### DDDS (Daily Dose of Data Science) topics
+- **Platform:** dailydoseofds.com by Avi Chawla. GitHub repo: `ChawlaAvi/Daily-Dose-of-Data-Science`.
+- **Topic categories (GitHub repo folders):** Pandas, Python, NumPy, Sklearn, Plotting, Statistics, Machine Learning, Memory Optimization, Run-time Optimization, Missing Data, Debugging, Jupyter Tips, Cool Tools, Testing, Terminal.
+- **Course topics (website):** RAG Systems, LLM Fine-tuning, AI Agents, MLOps/LLMOps, Reinforcement Learning, MCP, LLM Internals (KV cache, MoE, mixed precision), Multi-GPU Training, Function Calling, GRPO.
+- **User has a subscription** — DDDS is a primary curriculum source alongside the AI Engineer and Data Scientist seed tracks.
+
+---
 
 ### Newsdata.io — API Key Header
 - **Problem:** Newsdata.io requires the API key as a query param (`?apikey=...`), not an Authorization header.

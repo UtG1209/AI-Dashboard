@@ -8,13 +8,19 @@ A personal dashboard for tracking the AI industry: company news, new model relea
 
 | Layer | Choice | Reason |
 |-------|--------|--------|
-| Framework | React 18 + Vite | Fast dev server, JSX, component model |
+| Frontend | React 18 + Vite | Fast dev server, JSX, component model |
 | Styling | Tailwind CSS | Utility-first, no context-switching |
-| State | Zustand | Lightweight global store, no boilerplate |
+| State | Zustand | Lightweight client-side cache |
 | Routing | React Router v6 | Tab-level navigation |
-| AI calls | Anthropic SDK (claude-sonnet-4-6) | CV tailoring, JD summarization |
-| News data | NewsAPI.org (free tier) | RSS/API for company-specific queries |
-| Persistence | localStorage + JSON files in `/data` | No database needed for personal use |
+| Backend | Node.js + Express | API proxy + DB queries; keeps all API keys off the client |
+| Database | PostgreSQL (Docker) | Persistent storage for news, bookmarks, CV history, learning progress |
+| DB client | `pg` (node-postgres) | Simple, battle-tested Postgres client |
+| AI calls | Anthropic SDK + Groq SDK (backend only) | CV tailoring, JD analysis, news summarization |
+| News data | Newsdata.io (backend only) | 200 credits/day free = 2,000 articles; works from Railway (unlike NewsAPI which is localhost-only) |
+| Job data | Adzuna API (backend only) | Proxied through Express |
+| Orchestration | `docker-compose` + `concurrently` | One `npm start` runs Postgres + backend + frontend locally |
+| Frontend hosting | Vercel | Auto-deploy on push to main |
+| Backend hosting | Railway | Hosts Express + Postgres, auto-deploy on push |
 
 ## Folder Structure
 
@@ -22,69 +28,102 @@ A personal dashboard for tracking the AI industry: company news, new model relea
 AI Dashboard/
 ├── CLAUDE.md          ← this file (onboarding)
 ├── docs/
-│   ├── CONTEXT.md     ← vision + decisions doc
-│   └── GOTCHAS.md     ← known pitfalls and API quirks
-├── index.html
-├── vite.config.js
-├── tailwind.config.js
-├── package.json
-├── .env               ← API keys (never commit)
-├── .env.example       ← template for keys
-├── src/
-│   ├── main.jsx
-│   ├── App.jsx        ← root layout + router
-│   ├── components/    ← shared UI (Navbar, Card, Badge, etc.)
-│   ├── tabs/
-│   │   ├── CompanyNews/
-│   │   │   ├── index.jsx       ← company selector + news feed
-│   │   │   └── CompanyTab.jsx  ← per-company news list
-│   │   ├── JobMarket/
-│   │   │   └── index.jsx
-│   │   ├── LearningHub/
-│   │   │   └── index.jsx
-│   │   ├── CVManager/
-│   │   │   └── index.jsx
-│   │   └── DeploymentLab/
-│   │       └── index.jsx
-│   ├── store/
-│   │   └── index.js   ← Zustand store (news cache, CV, learning items)
-│   ├── hooks/
-│   │   └── useNews.js ← fetches + caches news per company
-│   └── data/
-│       ├── companies.json     ← list of tracked companies + query keywords
-│       ├── learning.json      ← manually curated learning resources
-│       └── cv.json            ← uploaded CV stored as structured JSON
-└── public/
+│   ├── CONTEXT.md             ← vision + decisions doc
+│   └── GOTCHAS.md             ← known pitfalls and API quirks
+├── frontend/
+│   ├── package.json
+│   ├── index.html
+│   ├── vite.config.js
+│   ├── tailwind.config.js
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx            ← root layout + router
+│       ├── components/        ← shared UI (Navbar, Card, Badge, etc.)
+│       ├── tabs/
+│       │   ├── CompanyTab/
+│       │   │   └── index.jsx  ← generic company tab (slug-driven); sub-tabs: Models | Products | Developments | Research | Funding | Ecosystem
+│       │   ├── JobMarket/
+│       │   │   └── index.jsx
+│       │   ├── LearningHub/
+│       │   │   └── index.jsx
+│       │   ├── CVManager/
+│       │   │   └── index.jsx
+│       │   └── DeploymentLab/
+│       │       └── index.jsx
+│       ├── store/
+│       │   └── index.js       ← Zustand (client-side cache only)
+│       ├── hooks/
+│       │   └── useNews.js     ← calls GET /api/news/:slug, caches in Zustand
+│       └── data/
+│           ├── companies.json ← company list + query keywords (drives navbar + routing)
+│           └── companies.json ← already listed above (also drives newsQuery per company)
+├── backend/
+│   ├── package.json
+│   └── src/
+│       ├── index.js           ← Express entry point (port 3001)
+│       ├── routes/
+│       │   ├── news.js        ← GET /api/news/:slug (fetches Newsdata.io, caches in Postgres)
+│       │   ├── jobs.js        ← GET /api/jobs (proxies Adzuna, caches in Postgres)
+│       │   ├── cv.js          ← GET/POST /api/cv (CV versions)
+│       │   └── learning.js    ← GET/POST/PATCH /api/learning
+│       └── db/
+│           └── index.js       ← pg pool + query helpers
+├── storage/
+│   └── migrations/
+│       └── 001_init.sql       ← table definitions
+├── docker-compose.yml         ← starts Postgres on port 5432
+├── package.json               ← root: "npm start" runs everything via concurrently
+├── .env                       ← all API keys + DB creds (never commit)
+└── .env.example               ← template for keys
 ```
 
 ## How to Run
 
 ```bash
-npm install
-npm run dev        # starts Vite dev server at http://localhost:5173
-npm run build      # production build → dist/
-npm run preview    # preview production build locally
+# 1. Start Postgres
+docker-compose up -d
+
+# 2. Install all dependencies
+npm install                      # root (installs concurrently)
+npm install --prefix frontend
+npm install --prefix backend
+
+# 3. Run DB migrations
+psql -h localhost -U postgres -d ai_dashboard -f storage/migrations/001_init.sql
+
+# 4. Start everything
+npm start                        # runs frontend (port 5173) + backend (port 3001) concurrently
 ```
 
 Copy `.env.example` to `.env` and fill in:
 ```
-VITE_NEWS_API_KEY=your_newsapi_key
-VITE_ANTHROPIC_API_KEY=your_anthropic_key
+# Backend API keys (never reach the browser)
+NEWSDATA_API_KEY=your_newsdata_io_key
+ANTHROPIC_API_KEY=your_anthropic_key
+GROQ_API_KEY=your_groq_key
+ADZUNA_APP_ID=your_adzuna_app_id
+ADZUNA_APP_KEY=your_adzuna_app_key
+
+# Database
+DATABASE_URL=postgresql://postgres:password@localhost:5432/ai_dashboard
+
+# Frontend only (points to backend)
+VITE_API_BASE_URL=http://localhost:3001
 ```
 
 ## Key Conventions
 
-**News data** — fetched via `useNews(company)` hook, cached in Zustand store keyed by company slug (e.g. `"anthropic"`, `"google"`). Raw API responses are normalized to `{ title, url, publishedAt, source, summary }` before storing. Cache TTL is 30 minutes (stored with timestamp in localStorage).
+**News data** — frontend calls `GET /api/news/:slug` on the Express backend. Backend fetches from Newsdata.io, categorizes via Groq, caches in Postgres with 30 min TTL, returns normalized `{ title, url, publishedAt, source, summary, category }` objects. Frontend caches in Zustand for the session.
 
-**Tab structure** — each top-level tab lives in `src/tabs/<TabName>/index.jsx`. Tabs are registered in `src/App.jsx` in the `TABS` array — add a new entry there to wire up routing and the navbar.
+**Tab structure** — the 6 company tabs all use `frontend/src/tabs/CompanyTab/index.jsx`, rendered at `/company/:slug`. Each has 6 sub-tabs: Models | Products | Developments | Research | Funding | Ecosystem. Feature tabs (Job Market, Learning Board, CV Manager, Deployment Lab) each live in `frontend/src/tabs/<TabName>/index.jsx`. All driven from `companies.json` / `TABS` array in `App.jsx`.
 
-**Company list** — defined in `src/data/companies.json`. Each entry: `{ slug, name, color, newsQuery }`. `newsQuery` is the string passed to NewsAPI (e.g. `"Anthropic AI"`, `"Google DeepMind"`). To add a new company, only edit this file.
+**Company list** — defined in `frontend/src/data/companies.json`. Each entry: `{ slug, name, color, newsQuery }`. `newsQuery` is the OR-query string passed to Newsdata.io by the backend.
 
-**Learning resources** — stored in `src/data/learning.json` as `{ skill, items: [{ type, title, url, tags }] }`. Types: `"course"`, `"video"`, `"book"`, `"article"`.
+**Learning board** — pre-seeded curriculum loaded from `storage/seeds/learning_seed.sql` on first run. User progress, custom tasks, and learning logs stored in Postgres via `/api/learning`.
 
-**CV tailoring** — CV is stored as plain text in `src/data/cv.json` under key `"raw"`. The CV Manager tab sends `cv.raw` + the pasted JD to Claude and streams the tailored version back.
+**CV tailoring** — CV text and tailored versions are stored in Postgres via `/api/cv`. The backend streams the Claude response back to the frontend using SSE or chunked transfer.
 
-**Environment variables** — all Vite env vars must be prefixed `VITE_` to be accessible in the browser bundle. Never hardcode keys.
+**Environment variables** — API keys live only in the root `.env` and are used by the Express backend. The frontend only gets `VITE_API_BASE_URL` (points to the Express server). Never put secret keys in `VITE_` prefixed variables.
 
 ## Task Tracking
 
