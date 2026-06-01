@@ -1,6 +1,6 @@
 const express = require('express');
 const multer = require('multer');
-const pdfParse = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 const { query } = require('../db');
 const { tailorCV } = require('../lib/llm');
 
@@ -53,7 +53,8 @@ router.post('/parse', upload.single('pdf'), async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({ error: 'A PDF file is required (field name: pdf)' });
     }
-    const data = await pdfParse(req.file.buffer);
+    const parser = new PDFParse({ data: req.file.buffer });
+    const data = await parser.getText();
     const text = (data.text || '').trim();
     if (!text) {
       return res.status(422).json({
