@@ -10,10 +10,7 @@ const SUB_TABS = [
   { key: 'developments', label: 'Developments' },
   { key: 'research',     label: 'Research' },
   { key: 'funding',      label: 'Funding' },
-  { key: 'ecosystem',    label: 'Ecosystem' },
 ];
-
-const NEWS_CATEGORIES = new Set(['models', 'products', 'developments', 'research', 'funding']);
 
 export default function CompanyTab() {
   const { slug } = useParams();
@@ -72,18 +69,12 @@ export default function CompanyTab() {
       </nav>
 
       <div className="mt-6">
-        {NEWS_CATEGORIES.has(active) ? (
-          <ArticleList
-            category={active}
-            articles={articles}
-            loading={loading}
-            error={error}
-          />
-        ) : (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
-            Ecosystem panel coming soon (task #016).
-          </div>
-        )}
+        <ArticleList
+          category={active}
+          articles={articles}
+          loading={loading}
+          error={error}
+        />
       </div>
     </section>
   );
