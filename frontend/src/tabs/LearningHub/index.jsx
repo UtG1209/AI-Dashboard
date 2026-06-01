@@ -45,9 +45,9 @@ export default function LearningHub() {
         </p>
       )}
 
-      <div className="mt-6 flex gap-6">
+      <div className="mt-6 flex flex-col gap-6 md:flex-row">
         {/* Left pane — TopicSidebar */}
-        <div className="w-64 shrink-0">
+        <div className="w-full md:w-64 md:shrink-0">
           <TopicSidebar
             topics={topics}
             selectedTopicId={selectedTopicId}
