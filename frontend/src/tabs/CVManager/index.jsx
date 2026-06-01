@@ -37,7 +37,7 @@ function DiffView({ original, tailored }) {
               : 'text-slate-700'
           }
         >
-          {line.text || ' '}
+          {line.text || ' '}
         </div>
       ))}
     </div>
@@ -56,8 +56,10 @@ export default function CVManager() {
 
   const [outputTab, setOutputTab] = useState('raw');
   const [copyLabel, setCopyLabel] = useState('Copy');
+  const [parseState, setParseState] = useState({ loading: false, error: null, fileName: null });
   const isMountedRef = useRef(true);
   const readerRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -69,6 +71,32 @@ export default function CVManager() {
       }
     };
   }, []);
+
+  const handlePdfUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setParseState({ loading: true, error: null, fileName: file.name });
+    setRawCv('');
+
+    const formData = new FormData();
+    formData.append('pdf', file);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/cv/parse`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setRawCv(data.text);
+      setParseState({ loading: false, error: null, fileName: file.name });
+    } catch (err) {
+      setParseState({ loading: false, error: err.message, fileName: file.name });
+      // Reset file input so the same file can be re-selected
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const handleTailor = async () => {
     if (!rawCv.trim() || !jdText.trim() || isStreaming) return;
@@ -154,22 +182,75 @@ export default function CVManager() {
     <section className="mx-auto max-w-7xl px-4 py-6">
       <h2 className="text-2xl font-semibold">CV Manager</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Paste your CV and job description, then let Claude tailor it in real time.
+        Upload your CV as a PDF, paste a job description, and let Claude tailor it in real time.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
-            Your CV
-          </label>
-          <textarea
-            className="h-64 w-full rounded border border-slate-200 bg-white p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-slate-400"
-            placeholder="Paste your CV here…"
-            value={rawCv}
-            onChange={(e) => setRawCv(e.target.value)}
-            disabled={isStreaming}
-          />
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+        {/* Left: PDF upload + extracted text */}
+        <div className="flex flex-col gap-3">
+          {/* Upload zone */}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Upload CV (PDF)
+            </label>
+            <label
+              className={[
+                'flex cursor-pointer flex-col items-center justify-center gap-1 rounded border-2 border-dashed px-4 py-6 transition',
+                parseState.loading
+                  ? 'border-slate-300 bg-slate-50 cursor-wait'
+                  : 'border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50',
+              ].join(' ')}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="sr-only"
+                onChange={handlePdfUpload}
+                disabled={parseState.loading || isStreaming}
+              />
+              {parseState.loading ? (
+                <span className="text-sm text-slate-500">Parsing PDF…</span>
+              ) : parseState.fileName && !parseState.error ? (
+                <>
+                  <span className="text-sm font-medium text-green-700">{parseState.fileName}</span>
+                  <span className="text-xs text-slate-400">Click to replace</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm text-slate-600">Click to upload PDF</span>
+                  <span className="text-xs text-slate-400">Max 10 MB</span>
+                </>
+              )}
+            </label>
+            {parseState.error && (
+              <p className="mt-1 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {parseState.error}
+              </p>
+            )}
+          </div>
+
+          {/* Extracted text — editable so user can fix any parsing issues */}
+          <div className="flex flex-col gap-1">
+            <label className="flex items-center justify-between text-sm font-medium text-slate-700">
+              <span>Extracted CV Text</span>
+              {rawCv && (
+                <span className="text-xs font-normal text-slate-400">
+                  {rawCv.split(/\s+/).filter(Boolean).length} words — edit if needed
+                </span>
+              )}
+            </label>
+            <textarea
+              className="h-64 w-full rounded border border-slate-200 bg-white p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-slate-400"
+              placeholder="Extracted text will appear here after upload. You can also paste text directly."
+              value={rawCv}
+              onChange={(e) => setRawCv(e.target.value)}
+              disabled={isStreaming}
+            />
+          </div>
         </div>
+
+        {/* Right: JD input */}
         <div>
           <label className="mb-1 flex items-center justify-between text-sm font-medium text-slate-700">
             <span>Job Description</span>
@@ -191,6 +272,7 @@ export default function CVManager() {
         </div>
       </div>
 
+      {/* Tailor button */}
       <div className="mt-4 flex items-center gap-3">
         <button
           type="button"
@@ -201,12 +283,11 @@ export default function CVManager() {
           {isStreaming ? 'Tailoring…' : 'Tailor CV with Claude'}
         </button>
         {isStreaming && (
-          <span className="text-xs text-slate-400">
-            Streaming — this takes ~15–30 seconds
-          </span>
+          <span className="text-xs text-slate-400">Streaming — this takes ~15–30 seconds</span>
         )}
       </div>
 
+      {/* Output */}
       {hasOutput && (
         <div className="mt-8">
           <div className="flex items-center justify-between border-b border-slate-200">
