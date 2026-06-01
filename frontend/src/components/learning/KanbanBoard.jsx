@@ -50,7 +50,7 @@ export default function KanbanBoard({
   };
 
   return (
-    <div className="flex gap-4">
+    <div className="flex gap-4 overflow-x-auto pb-2">
       {COLUMNS.map((col) => {
         const colTasks = filtered.filter((t) => t.status === col.key);
         const isOver = dragOverCol === col.key;
@@ -59,7 +59,7 @@ export default function KanbanBoard({
           <div
             key={col.key}
             className={[
-              'flex min-w-0 flex-1 flex-col rounded-lg border p-3 transition-colors',
+              'flex min-w-[280px] flex-1 flex-col rounded-lg border p-3 transition-colors',
               isOver
                 ? 'border-blue-200 bg-blue-50'
                 : 'border-slate-200 bg-slate-50',
