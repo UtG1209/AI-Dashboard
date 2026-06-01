@@ -31,8 +31,16 @@ const createCvSlice = (set) => ({
   },
   setRawCv: (rawCv) =>
     set((state) => ({ cv: { ...state.cv, rawCv } })),
-  setTailoredCv: (tailoredCv) =>
-    set((state) => ({ cv: { ...state.cv, tailoredCv } })),
+  setTailoredCv: (tailoredCvOrFn) =>
+    set((state) => ({
+      cv: {
+        ...state.cv,
+        tailoredCv:
+          typeof tailoredCvOrFn === 'function'
+            ? tailoredCvOrFn(state.cv.tailoredCv)
+            : tailoredCvOrFn,
+      },
+    })),
   setJdText: (jdText) =>
     set((state) => ({ cv: { ...state.cv, jdText } })),
   setIsStreaming: (isStreaming) =>
