@@ -110,12 +110,39 @@ async function summarizeArticle(title, description) {
   return summary;
 }
 
-async function* tailorCV(cv, jd) {
-  if (!cv || !jd) {
-    throw new Error('tailorCV: cv and jd are required');
+async function* tailorCV(rawCv, jd) {
+  if (!rawCv || !jd) {
+    throw new Error('tailorCV: rawCv and jd are required');
   }
-  yield '[stub tailored CV — task #019b will wire the real Claude streaming call]\n';
-  yield `CV length: ${cv.length} chars · JD length: ${jd.length} chars\n`;
+  const cv = rawCv.trim().replace(/\n{3,}/g, '\n\n');
+  const jdCapped = jd.slice(0, 3000);
+
+  const anthropic = getAnthropic();
+  const stream = anthropic.messages.stream({
+    model: CLAUDE_MODEL,
+    max_tokens: 4096,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: `You are an expert CV writer. Rewrite the CV below to be a strong match for the job description provided. Keep the same factual information but adjust emphasis, wording, and ordering to highlight the most relevant experience and skills. Preserve the original formatting structure.\n\n---\n\n## JOB DESCRIPTION\n${jdCapped}\n\n---\n\n## ORIGINAL CV\n${cv}\n\n---\n\nOutput the tailored CV only, no preamble or commentary.`,
+          },
+        ],
+      },
+    ],
+  });
+
+  for await (const chunk of stream) {
+    if (
+      chunk.type === 'content_block_delta' &&
+      chunk.delta?.type === 'text_delta' &&
+      typeof chunk.delta.text === 'string'
+    ) {
+      yield chunk.delta.text;
+    }
+  }
 }
 
 module.exports = {
