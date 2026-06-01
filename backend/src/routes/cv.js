@@ -1,6 +1,18 @@
 const express = require('express');
+const multer = require('multer');
+const pdfParse = require('pdf-parse');
 const { query } = require('../db');
 const { tailorCV } = require('../lib/llm');
+
+// Store PDF in memory only — no disk writes needed
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB cap
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'application/pdf') return cb(null, true);
+    cb(new Error('Only PDF files are accepted'));
+  },
+});
 
 const router = express.Router();
 
@@ -31,6 +43,24 @@ router.post('/', async (req, res, next) => {
       [raw_cv, jd_snippet]
     );
     res.status(201).json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/parse', upload.single('pdf'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'A PDF file is required (field name: pdf)' });
+    }
+    const data = await pdfParse(req.file.buffer);
+    const text = (data.text || '').trim();
+    if (!text) {
+      return res.status(422).json({
+        error: 'No text could be extracted. The PDF may be image-based (scanned). Please paste your CV as text instead.',
+      });
+    }
+    res.json({ text, pages: data.numpages });
   } catch (err) {
     next(err);
   }
