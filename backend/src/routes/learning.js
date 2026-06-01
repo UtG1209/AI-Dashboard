@@ -51,22 +51,132 @@ router.post('/tasks', async (req, res, next) => {
 
 router.patch('/tasks/:id', async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { status, notes } = req.body || {};
-    if (status && !['todo', 'in_progress', 'done'].includes(status)) {
-      return res.status(400).json({ error: 'status must be todo|in_progress|done' });
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ error: 'id must be a positive integer' });
     }
+    const body = req.body || {};
+    const setClauses = [];
+    const params = [];
+
+    if ('status' in body) {
+      if (!['todo', 'in_progress', 'done'].includes(body.status)) {
+        return res.status(400).json({ error: 'status must be todo|in_progress|done' });
+      }
+      params.push(body.status);
+      const sIdx = params.length;
+      setClauses.push(`status = $${sIdx}`);
+      setClauses.push(`completed_at = CASE WHEN $${sIdx} = 'done' THEN NOW() WHEN $${sIdx} IS NOT NULL THEN NULL ELSE completed_at END`);
+    }
+
+    for (const field of ['notes', 'title', 'description', 'resource_url', 'topic_id']) {
+      if (field in body) {
+        params.push(body[field] ?? null);
+        setClauses.push(`${field} = $${params.length}`);
+      }
+    }
+
+    if (setClauses.length === 0) {
+      return res.status(400).json({ error: 'No updatable fields provided' });
+    }
+
+    params.push(id);
     const { rows } = await query(
-      `UPDATE learning_tasks
-          SET status       = COALESCE($1, status),
-              notes        = COALESCE($2, notes),
-              completed_at = CASE WHEN $1 = 'done' THEN NOW() ELSE completed_at END
-        WHERE id = $3
-      RETURNING *`,
-      [status || null, notes || null, id]
+      `UPDATE learning_tasks SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *`,
+      params
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Task not found' });
     res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/tasks/:id', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ error: 'id must be a positive integer' });
+    }
+    const { rows } = await query(
+      `DELETE FROM learning_tasks WHERE id = $1 RETURNING id`,
+      [id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── Topics write endpoints ────────────────────────────────────────────────────
+
+router.post('/topics', async (req, res, next) => {
+  try {
+    const { name, category = null, description = null } = req.body || {};
+    if (!name) {
+      return res.status(400).json({ error: 'name is required' });
+    }
+    const { rows } = await query(
+      `INSERT INTO learning_topics (name, category, description)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [name, category, description]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'A topic with that name already exists' });
+    }
+    next(err);
+  }
+});
+
+router.patch('/topics/:id', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ error: 'id must be a positive integer' });
+    }
+    const body = req.body || {};
+    const setClauses = [];
+    const params = [];
+
+    for (const field of ['name', 'category', 'description']) {
+      if (field in body) {
+        params.push(body[field] ?? null);
+        setClauses.push(`${field} = $${params.length}`);
+      }
+    }
+
+    if (setClauses.length === 0) {
+      return res.status(400).json({ error: 'No updatable fields provided' });
+    }
+
+    params.push(id);
+    const { rows } = await query(
+      `UPDATE learning_topics SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *`,
+      params
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Topic not found' });
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/topics/:id', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ error: 'id must be a positive integer' });
+    }
+    const { rows } = await query(
+      `DELETE FROM learning_topics WHERE id = $1 RETURNING id`,
+      [id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Topic not found' });
+    res.status(204).end();
   } catch (err) {
     next(err);
   }
