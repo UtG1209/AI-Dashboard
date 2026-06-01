@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
 const { query } = require('../db');
-const { classifyArticle, summarizeArticle } = require('../lib/llm');
+const { enrichArticle } = require('../lib/llm');
 
 const router = express.Router();
 
@@ -10,16 +10,17 @@ const companies = require(
 );
 const COMPANY_BY_SLUG = Object.fromEntries(companies.map((c) => [c.slug, c]));
 
-const CACHE_TTL_MINUTES = 30;
+const FETCH_TTL_MINUTES = 30;
+const DISPLAY_TTL_DAYS = 7;
 const NEWSDATA_ENDPOINT = 'https://newsdata.io/api/1/news';
 const MAX_ARTICLES_PER_FETCH = 10;
 
-async function readFreshCache(slug) {
+async function readDisplayArticles(slug) {
   const { rows } = await query(
     `SELECT id, title, url, published_at, source, summary, category
        FROM news_cache
       WHERE company_slug = $1
-        AND fetched_at > NOW() - INTERVAL '${CACHE_TTL_MINUTES} minutes'
+        AND fetched_at > NOW() - INTERVAL '${DISPLAY_TTL_DAYS} days'
       ORDER BY published_at DESC NULLS LAST, fetched_at DESC
       LIMIT 100`,
     [slug]
@@ -27,16 +28,15 @@ async function readFreshCache(slug) {
   return rows;
 }
 
-async function readAllForSlug(slug) {
+async function isFetchStale(slug) {
   const { rows } = await query(
-    `SELECT id, title, url, published_at, source, summary, category
-       FROM news_cache
+    `SELECT 1 FROM news_cache
       WHERE company_slug = $1
-      ORDER BY published_at DESC NULLS LAST, fetched_at DESC
-      LIMIT 100`,
+        AND fetched_at > NOW() - INTERVAL '${FETCH_TTL_MINUTES} minutes'
+      LIMIT 1`,
     [slug]
   );
-  return rows;
+  return rows.length === 0;
 }
 
 async function fetchFromNewsdata(newsQuery) {
@@ -76,12 +76,15 @@ async function fetchFromNewsdata(newsQuery) {
     }));
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function enrichAndUpsert(slug, rawArticles) {
-  for (const article of rawArticles) {
-    const [category, summary] = await Promise.all([
-      classifyArticle(article.title, article.description),
-      summarizeArticle(article.title, article.description),
-    ]);
+  for (let i = 0; i < rawArticles.length; i++) {
+    const article = rawArticles[i];
+    // One Groq call per article (combined classify+summarize) at 4s intervals.
+    // Free tier: 30 RPM → 10 articles × 1 call = 10 RPM, well within limit.
+    if (i > 0) await sleep(4000);
+    const { category, summary } = await enrichArticle(article.title, article.description);
 
     await query(
       `INSERT INTO news_cache
@@ -132,28 +135,25 @@ router.get('/:slug', async (req, res, next) => {
       return res.status(404).json({ error: `Unknown company slug: ${slug}` });
     }
 
-    const fresh = await readFreshCache(slug);
-    if (fresh.length > 0) {
-      return res.json({
-        slug,
-        count: fresh.length,
-        articles: fresh.map(normaliseRow),
-        cached: true,
-      });
-    }
+    const [articles, stale] = await Promise.all([
+      readDisplayArticles(slug),
+      isFetchStale(slug),
+    ]);
 
-    const rawArticles = await fetchFromNewsdata(company.newsQuery);
-    if (rawArticles.length > 0) {
-      await enrichAndUpsert(slug, rawArticles);
-    }
-
-    const after = await readAllForSlug(slug);
-    return res.json({
+    // Respond immediately with whatever is in the DB (up to 7 days old).
+    res.json({
       slug,
-      count: after.length,
-      articles: after.map(normaliseRow),
-      cached: false,
+      count: articles.length,
+      articles: articles.map(normaliseRow),
+      cached: !stale,
     });
+
+    // Kick off a background refresh if the fetch TTL has expired.
+    if (stale) {
+      fetchFromNewsdata(company.newsQuery)
+        .then((raw) => raw.length > 0 ? enrichAndUpsert(slug, raw) : null)
+        .catch((err) => console.error(`[news] background refresh failed for ${slug}:`, err.message));
+    }
   } catch (err) {
     next(err);
   }

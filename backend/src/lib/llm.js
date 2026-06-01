@@ -27,83 +27,87 @@ function getAnthropic() {
   return _anthropic;
 }
 
-async function classifyArticle(title, description) {
-  if (!title || typeof title !== 'string') {
-    throw new Error('classifyArticle: title (string) is required');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Retry a Groq call up to `retries` times on 429, waiting retryMs between attempts.
+async function groqWithRetry(fn, fallback, label, retries = 3, retryMs = 2500) {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const is429 = err?.status === 429 || (err?.message && err.message.includes('429'));
+      if (is429 && i < retries) {
+        console.warn(`[llm.${label}] 429 rate limit — waiting ${retryMs}ms then retrying (attempt ${i + 1}/${retries})`);
+        await sleep(retryMs);
+        continue;
+      }
+      console.error(`[llm.${label}] Groq call failed, using fallback:`, err.message);
+      return fallback;
+    }
   }
-  const safeDescription = typeof description === 'string' ? description : '';
+  return fallback;
+}
+
+/**
+ * Single Groq call that returns both category and summary.
+ * One request per article instead of two — stays within the 30 RPM free-tier limit.
+ * Returns { category, summary }.
+ */
+async function enrichArticle(title, description) {
+  if (!title || typeof title !== 'string') {
+    throw new Error('enrichArticle: title (string) is required');
+  }
+  const safeDesc = typeof description === 'string' ? description : '';
+  const fallback = { category: 'developments', summary: title };
 
   const prompt = [
-    'You are classifying AI news articles. Given a title and description, return exactly one of these categories as a JSON object:',
-    '{"category": "<models|products|developments|research|funding>"}',
+    'You are processing an AI news article. Return a JSON object with exactly two fields:',
+    '{"category": "<models|products|developments|research|funding>", "summary": "<one sentence, max 25 words>"}',
     '',
-    'Rules:',
-    '- models: new AI model releases, model updates, benchmarks, capability announcements',
+    'Category rules:',
+    '- models: new AI model releases, updates, benchmarks, capability announcements',
     '- products: product launches, feature releases, app updates, integrations, APIs',
     '- developments: company news, strategy, partnerships, hiring, leadership',
     '- research: papers, technical blog posts, breakthroughs, datasets',
     '- funding: investment rounds, valuations, acquisitions, IPOs',
     '',
+    'Summary rules: one plain-English sentence, max 25 words, specific, no fluff.',
+    '',
     `Title: ${title}`,
-    `Description: ${safeDescription}`,
+    `Description: ${safeDesc}`,
     '',
     'Respond with JSON only.',
   ].join('\n');
 
-  try {
+  return groqWithRetry(async () => {
     const groq = getGroq();
     const completion = await groq.chat.completions.create({
       model: GROQ_MODEL,
       messages: [{ role: 'user', content: prompt }],
       temperature: 0,
-      max_tokens: 32,
+      max_tokens: 80,
       response_format: { type: 'json_object' },
     });
-
     const raw = completion?.choices?.[0]?.message?.content ?? '';
     const parsed = JSON.parse(raw);
     const cat = String(parsed.category || '').toLowerCase().trim();
-    if (VALID_CATEGORIES.includes(cat)) return cat;
+    const summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : title;
+    return {
+      category: VALID_CATEGORIES.includes(cat) ? cat : 'developments',
+      summary: summary || title,
+    };
+  }, fallback, 'enrichArticle');
+}
 
-    console.warn('[llm.classifyArticle] unexpected category, defaulting to developments:', cat);
-    return 'developments';
-  } catch (err) {
-    console.error('[llm.classifyArticle] Groq call failed, defaulting to developments:', err.message);
-    return 'developments';
-  }
+// Keep individual exports for backward compatibility with any future callers.
+async function classifyArticle(title, description) {
+  const { category } = await enrichArticle(title, description);
+  return category;
 }
 
 async function summarizeArticle(title, description) {
-  if (!title || typeof title !== 'string') {
-    throw new Error('summarizeArticle: title (string) is required');
-  }
-  const safeDescription = typeof description === 'string' ? description : '';
-
-  const prompt = [
-    'Summarize this AI news article in one plain-English sentence of 25 words or less. Be specific. No fluff.',
-    '',
-    `Title: ${title}`,
-    `Description: ${safeDescription}`,
-    '',
-    'Respond with just the sentence, no quotes.',
-  ].join('\n');
-
-  try {
-    const groq = getGroq();
-    const completion = await groq.chat.completions.create({
-      model: GROQ_MODEL,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.2,
-      max_tokens: 80,
-    });
-
-    const raw = (completion?.choices?.[0]?.message?.content ?? '').trim();
-    const cleaned = raw.replace(/^["'`]+|["'`]+$/g, '').trim();
-    return cleaned || title;
-  } catch (err) {
-    console.error('[llm.summarizeArticle] Groq call failed, falling back to title:', err.message);
-    return title;
-  }
+  const { summary } = await enrichArticle(title, description);
+  return summary;
 }
 
 async function* tailorCV(cv, jd) {
@@ -120,6 +124,7 @@ module.exports = {
   VALID_CATEGORIES,
   getGroq,
   getAnthropic,
+  enrichArticle,
   summarizeArticle,
   classifyArticle,
   tailorCV,
