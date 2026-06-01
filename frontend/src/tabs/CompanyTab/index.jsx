@@ -47,7 +47,7 @@ export default function CompanyTab() {
         Query: <code className="rounded bg-slate-100 px-1">{company.newsQuery}</code>
       </p>
 
-      <nav className="mt-6 flex flex-wrap gap-2 border-b border-slate-200">
+      <nav className="mt-6 flex overflow-x-auto whitespace-nowrap gap-2 border-b border-slate-200 pb-px">
         {SUB_TABS.map((t) => {
           const isActive = active === t.key;
           return (
