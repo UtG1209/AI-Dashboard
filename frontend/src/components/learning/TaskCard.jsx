@@ -15,7 +15,7 @@ const SOURCE_BADGE = {
   manual: 'bg-green-100 text-green-700',
 };
 
-export default function TaskCard({ task, onEdit, onDelete }) {
+export default function TaskCard({ task, onEdit, onDelete, onOpenDetail }) {
   const badgeClass =
     SOURCE_BADGE[task.source_type] ?? 'bg-slate-100 text-slate-600';
 
@@ -38,9 +38,13 @@ export default function TaskCard({ task, onEdit, onDelete }) {
       onDragStart={handleDragStart}
       className="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-sm hover:border-slate-300 active:cursor-grabbing"
     >
-      <p className="text-sm font-medium leading-snug text-slate-900">
+      <button
+        type="button"
+        onClick={() => onOpenDetail(task)}
+        className="text-left text-sm font-medium leading-snug text-slate-900 hover:text-blue-700"
+      >
         {task.title}
-      </p>
+      </button>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {task.source_type && (

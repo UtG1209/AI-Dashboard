@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useLearning } from '../../hooks/useLearning';
 import TopicSidebar from '../../components/learning/TopicSidebar';
 import KanbanBoard from '../../components/learning/KanbanBoard';
+import AllTasksView from '../../components/learning/AllTasksView';
+import TaskDetailPanel from '../../components/learning/TaskDetailPanel';
 import TopicFormModal from '../../components/learning/TopicFormModal';
 import TaskFormModal from '../../components/learning/TaskFormModal';
 
@@ -20,8 +22,8 @@ export default function LearningHub() {
   } = useLearning();
 
   const [selectedTopicId, setSelectedTopicId] = useState(null);
-
-  // Modal state — components wired in Task 5
+  const [viewMode, setViewMode] = useState('kanban');
+  const [detailTask, setDetailTask] = useState(null);
   const [topicModal, setTopicModal] = useState({ open: false, topic: null });
   const [taskModal, setTaskModal] = useState({ open: false, task: null, prefillTopicId: null });
 
@@ -33,6 +35,23 @@ export default function LearningHub() {
     <section className="mx-auto max-w-7xl px-4 py-6">
       <header className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Learning Hub</h2>
+        <div className="flex overflow-hidden rounded border border-slate-200 bg-white text-sm">
+          {['kanban', 'all'].map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setViewMode(mode)}
+              className={[
+                'px-3 py-1.5 capitalize transition-colors',
+                viewMode === mode
+                  ? 'bg-slate-900 font-medium text-white'
+                  : 'text-slate-600 hover:bg-slate-50',
+              ].join(' ')}
+            >
+              {mode === 'kanban' ? 'Kanban' : 'All Tasks'}
+            </button>
+          ))}
+        </div>
       </header>
 
       {loading && (
@@ -46,7 +65,6 @@ export default function LearningHub() {
       )}
 
       <div className="mt-6 flex flex-col gap-6 md:flex-row">
-        {/* Left pane — TopicSidebar */}
         <div className="w-full md:w-64 md:shrink-0">
           <TopicSidebar
             topics={topics}
@@ -61,16 +79,24 @@ export default function LearningHub() {
           />
         </div>
 
-        {/* Right pane — KanbanBoard */}
         <div className="flex-1">
-          <KanbanBoard
-            tasks={tasks}
-            selectedTopicId={selectedTopicId}
-            onUpdateTask={updateTask}
-            onAddTask={(topicId) => openTaskModal(null, topicId)}
-            onEditTask={(task) => openTaskModal(task)}
-            onDeleteTask={deleteTask}
-          />
+          {viewMode === 'kanban' ? (
+            <KanbanBoard
+              tasks={tasks}
+              selectedTopicId={selectedTopicId}
+              onUpdateTask={updateTask}
+              onAddTask={(topicId) => openTaskModal(null, topicId)}
+              onEditTask={(task) => openTaskModal(task)}
+              onDeleteTask={deleteTask}
+              onOpenDetail={(task) => setDetailTask(task)}
+            />
+          ) : (
+            <AllTasksView
+              tasks={tasks}
+              topics={topics}
+              onOpenDetail={(task) => setDetailTask(task)}
+            />
+          )}
         </div>
       </div>
 
@@ -90,6 +116,15 @@ export default function LearningHub() {
         onCreate={createTask}
         onUpdate={updateTask}
       />
+
+      {detailTask && (
+        <TaskDetailPanel
+          task={tasks.find((t) => t.id === detailTask.id) ?? detailTask}
+          topics={topics}
+          onClose={() => setDetailTask(null)}
+          onUpdateTask={updateTask}
+        />
+      )}
     </section>
   );
 }

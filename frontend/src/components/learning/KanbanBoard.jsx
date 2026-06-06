@@ -14,6 +14,7 @@ export default function KanbanBoard({
   onAddTask,
   onEditTask,
   onDeleteTask,
+  onOpenDetail,
 }) {
   const [dragOverCol, setDragOverCol] = useState(null);
 
@@ -97,6 +98,7 @@ export default function KanbanBoard({
                   task={task}
                   onEdit={onEditTask}
                   onDelete={onDeleteTask}
+                  onOpenDetail={onOpenDetail}
                 />
               ))}
             </div>
