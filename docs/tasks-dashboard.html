@@ -125,9 +125,9 @@
 <header>
   <div class="header-left">
     <h1>AI Dashboard — Task Board</h1>
-    <span>Sprint board · mirrors TASKS.md · Last updated: 2026-05-26</span>
+    <span>Sprint board · mirrors TASKS.md · Last updated: 2026-06-06</span>
   </div>
-  <div class="last-updated" id="session-date">Session: 2026-05-29</div>
+  <div class="last-updated" id="session-date">Session: 2026-06-06</div>
 </header>
 
 <div class="stats">
@@ -172,25 +172,12 @@
     inprog: [],
     // Plans approved 2026-05-29 — learning-board-phase2, cv-manager, job-market, responsive-design, deployment
     planning: [
-      // Learning Board Phase 2 — docs/plans/2026-05-29_learning-board-phase2.md
-      { id: "#018c", priority: "P2", title: "Flat 'All Tasks' view with topic + status + source filters",                    tag: "learn",  date: "2026-05-26" },
-      { id: "#018d", priority: "P2", title: "Task detail panel — reason, source, added_at, notes; bidirectional status selector", tag: "learn", date: "2026-05-26" },
-      { id: "#018e", priority: "P2", title: "Learning log per task — add/edit/delete resources (URL, title, notes); full CRUD to Postgres", tag: "learn", date: "2026-05-26" },
-      { id: "#018f", priority: "P2", title: "\"Add to Learn\" on news cards → user picks topic → task created with reason + source URL", tag: "learn", date: "2026-05-26" },
-      // CV Manager — docs/plans/2026-05-29_cv-manager.md
-      { id: "#019a", priority: "P1", title: "CV Manager tab — upload/paste CV + paste JD UI",                               tag: "cv",     date: "2026-05-26" },
-      { id: "#019b", priority: "P1", title: "Claude integration — stream tailored CV back (SSE + isMounted guard)",         tag: "cv",     date: "2026-05-26" },
-      { id: "#019c", priority: "P2", title: "Side-by-side diff view (original vs tailored)",                                tag: "cv",     date: "2026-05-26" },
-      { id: "#019d", priority: "P2", title: "Download tailored CV as .txt / copy to clipboard",                             tag: "cv",     date: "2026-05-26" },
-      { id: "#034",  priority: "P2", title: "Backend CV — POST /api/cv/tailor SSE streaming endpoint",                      tag: "cv",     date: "2026-05-26" },
       // Job Market — docs/plans/2026-05-29_job-market.md
       { id: "#017a", priority: "P2", title: "Job Market tab — Adzuna API integration + job listings display",               tag: "jobs",   date: "2026-05-26" },
       { id: "#017b", priority: "P2", title: "Skills frequency chart (ranked bar chart from listings)",                      tag: "jobs",   date: "2026-05-26" },
       { id: "#017c", priority: "P2", title: "Filter by role (MLE, Data Scientist, AI Engineer, Research Scientist)",        tag: "jobs",   date: "2026-05-26" },
       { id: "#017d", priority: "P2", title: "Filter by location / remote",                                                  tag: "jobs",   date: "2026-05-26" },
       { id: "#033",  priority: "P2", title: "Backend jobs routes — proxy Adzuna API, cache listings in Postgres",           tag: "jobs",   date: "2026-05-26" },
-      // Responsive Design — docs/plans/2026-05-29_responsive-design.md
-      { id: "#037",  priority: "P1", title: "Responsive layout — mobile navbar (hamburger), scrollable sub-tabs, stacked cards", tag: "infra", date: "2026-05-26" },
       // Deployment — docs/plans/2026-05-29_deployment.md
       { id: "#038",  priority: "P1", title: "Vercel deployment — connect repo, set VITE_API_BASE_URL to Railway backend URL",    tag: "infra",  date: "2026-05-26" },
       { id: "#039",  priority: "P1", title: "Railway deployment — Express backend + Postgres, set all backend env vars",         tag: "infra",  date: "2026-05-26" },
@@ -250,6 +237,19 @@
       { id: "#036",  priority: "P1", title: "Pre-seed curriculum — learning_seed.sql with AI Engineer + Data Scientist tracks (20 tasks)", tag: "learn", date: "2026-05-28" },
       { id: "#018a", priority: "P1", title: "Learning board UI — topic sidebar + Kanban with native HTML5 drag-and-drop",   tag: "learn", date: "2026-05-28" },
       { id: "#018b", priority: "P1", title: "Full CRUD UI — add/edit/delete topics and tasks via modals",                   tag: "learn", date: "2026-05-28" },
+      // Responsive Design (2026-05-29)
+      { id: "#037",  priority: "P1", title: "Responsive layout — mobile hamburger nav, scrollable sub-tabs, stacked Kanban", tag: "infra", date: "2026-05-29" },
+      // CV Manager (2026-05-29)
+      { id: "#019a", priority: "P1", title: "CV Manager — PDF upload zone + extracted text editor + JD textarea",            tag: "cv",    date: "2026-05-29" },
+      { id: "#019b", priority: "P1", title: "Claude SSE streaming — isMounted guard + readerRef.cancel() on unmount",       tag: "cv",    date: "2026-05-29" },
+      { id: "#019c", priority: "P2", title: "Side-by-side diff view (original vs tailored, line-by-line)",                   tag: "cv",    date: "2026-05-29" },
+      { id: "#019d", priority: "P2", title: "Download tailored CV as .txt + copy to clipboard",                              tag: "cv",    date: "2026-05-29" },
+      { id: "#034",  priority: "P2", title: "Backend POST /api/cv/parse (pdf-parse v2) + POST /api/cv/tailor SSE",          tag: "cv",    date: "2026-05-29" },
+      // Learning Board Phase 2 (2026-06-06)
+      { id: "#018c", priority: "P2", title: "Flat All Tasks view with topic + status + source filters",                      tag: "learn", date: "2026-06-06" },
+      { id: "#018d", priority: "P2", title: "Task detail panel — status selector, notes, added_at, source article link",    tag: "learn", date: "2026-06-06" },
+      { id: "#018e", priority: "P2", title: "Learning log — resource CRUD (URL, title, notes) per task in Postgres",        tag: "learn", date: "2026-06-06" },
+      { id: "#018f", priority: "P2", title: "Add to Learn button on news cards → pick topic → task created in Postgres",    tag: "learn", date: "2026-06-06" },
     ]
   };
 

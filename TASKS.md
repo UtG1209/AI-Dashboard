@@ -4,7 +4,7 @@
 > Update status by moving tasks between sections. Mirror every change in `docs/tasks-dashboard.html`.
 > Always include the date a task is started or completed.
 >
-> Implementation underway on `feat/scaffold`. Plans implemented 2026-05-26/28: scaffold, company-news-backend, company-news-frontend, learning-board. Plans approved 2026-05-29: learning-board-phase2, cv-manager, job-market, responsive-design, deployment. See `docs/plans/` for all specs.
+> All work on `main`. Implemented to date: scaffold, company-news, learning-board (phase 1+2), cv-manager, responsive-design. Remaining approved plans: job-market, deployment. See `docs/plans/` for all specs.
 
 ## Legend
 - Priority: `P0` critical · `P1` high · `P2` medium · `P3` low
@@ -13,31 +13,12 @@
 ---
 
 ## In Progress
-_Nothing in progress — `feat/scaffold` branch ready for review + merge._
+_Nothing in progress._
 
 ---
 
 ## Planning
-_Plans approved 2026-05-29 — ready to implement. See `docs/plans/` for full specs._
-
-### Learning Board Phase 2 · `docs/plans/2026-05-29_learning-board-phase2.md`
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #018c | P2 | Flat "All Tasks" view with topic + status + source filters | `[learning-hub]` | 2026-05-26 |
-| #018d | P2 | Task detail panel — reason, source article, added_at, notes; bidirectional status selector (To Do ↔ In Progress ↔ Done) | `[learning-hub]` | 2026-05-26 |
-| #018e | P2 | Learning log per task — add/edit/delete resource entries (URL, title, notes) saved while studying; full CRUD to Postgres | `[learning-hub]` | 2026-05-26 |
-| #018f | P2 | "Add to Learn" button on news cards → user picks topic → task created with reason + source URL in Postgres | `[learning-hub]` | 2026-05-26 |
-
-### CV Manager · `docs/plans/2026-05-29_cv-manager.md`
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #019a | P1 | CV Manager tab — upload/paste CV + paste JD UI | `[cv-manager]` | 2026-05-26 |
-| #019b | P1 | Claude integration — stream tailored CV back (SSE + `isMounted` guard) | `[cv-manager]` | 2026-05-26 |
-| #019c | P2 | Side-by-side diff view (original vs tailored) | `[cv-manager]` | 2026-05-26 |
-| #019d | P2 | Download tailored CV as `.txt` / copy to clipboard | `[cv-manager]` | 2026-05-26 |
-| #034 | P2 | Backend CV — `POST /api/cv/tailor` SSE streaming endpoint | `[cv-manager]` | 2026-05-26 |
+_Approved plans ready to implement. See `docs/plans/` for full specs._
 
 ### Job Market · `docs/plans/2026-05-29_job-market.md`
 
@@ -48,12 +29,6 @@ _Plans approved 2026-05-29 — ready to implement. See `docs/plans/` for full sp
 | #017c | P2 | Filter by role (MLE, Data Scientist, AI Engineer, Research Scientist) | `[job-market]` | 2026-05-26 |
 | #017d | P2 | Filter by location / remote | `[job-market]` | 2026-05-26 |
 | #033 | P2 | Backend jobs routes — proxy Adzuna API, cache listings in Postgres | `[job-market]` | 2026-05-26 |
-
-### Responsive Design · `docs/plans/2026-05-29_responsive-design.md`
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #037 | P1 | Responsive layout — mobile navbar (hamburger/bottom nav), scrollable company sub-tabs, stacked cards | `[infra]` | 2026-05-26 |
 
 ### Deployment · `docs/plans/2026-05-29_deployment.md`
 
@@ -141,3 +116,13 @@ _Nothing in review yet._
 | #036 | P1 | Pre-seed curriculum — `storage/seeds/learning_seed.sql` with AI Engineer + Data Scientist tracks (20 tasks) | `[learning-hub]` | 2026-05-28 |
 | #018a | P1 | Learning board UI — topic sidebar + Kanban with native HTML5 drag-and-drop | `[learning-hub]` | 2026-05-28 |
 | #018b | P1 | Full CRUD UI — add/edit/delete topics and tasks via modals | `[learning-hub]` | 2026-05-28 |
+| #037 | P1 | Responsive layout — mobile hamburger nav, scrollable sub-tabs, stacked Kanban | `[infra]` | 2026-05-29 |
+| #019a | P1 | CV Manager tab — PDF upload, extracted text editor, JD textarea | `[cv-manager]` | 2026-05-29 |
+| #019b | P1 | Claude streaming — SSE tailored CV with `isMounted` guard + `readerRef.cancel()` | `[cv-manager]` | 2026-05-29 |
+| #019c | P2 | Side-by-side diff view (original vs tailored, line-by-line) | `[cv-manager]` | 2026-05-29 |
+| #019d | P2 | Download tailored CV as `.txt` + copy to clipboard | `[cv-manager]` | 2026-05-29 |
+| #034 | P2 | Backend `POST /api/cv/parse` (pdf-parse v2) + `POST /api/cv/tailor` SSE stream | `[cv-manager]` | 2026-05-29 |
+| #018c | P2 | Flat "All Tasks" view with topic + status + source filters | `[learning-hub]` | 2026-06-06 |
+| #018d | P2 | Task detail panel — status selector, notes, added_at, source article link | `[learning-hub]` | 2026-06-06 |
+| #018e | P2 | Learning log — resource CRUD (URL, title, notes) per task in Postgres | `[learning-hub]` | 2026-06-06 |
+| #018f | P2 | "Add to Learn" button on news cards → pick topic → task created in Postgres | `[learning-hub]` | 2026-06-06 |
