@@ -1,6 +1,6 @@
 import ArticleCard from './ArticleCard';
 
-export default function ArticleList({ category, articles, loading, error }) {
+export default function ArticleList({ category, articles, loading, error, companySlug }) {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -29,7 +29,7 @@ export default function ArticleList({ category, articles, loading, error }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {filtered.map((a) => (
-        <ArticleCard key={a.id} article={a} />
+        <ArticleCard key={a.id} article={a} companySlug={companySlug} />
       ))}
     </div>
   );

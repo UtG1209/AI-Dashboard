@@ -74,6 +74,7 @@ export default function CompanyTab() {
           articles={articles}
           loading={loading}
           error={error}
+          companySlug={slug}
         />
       </div>
     </section>
