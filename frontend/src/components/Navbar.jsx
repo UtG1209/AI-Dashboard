@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom';
 import companies from '../data/companies.json';
 
 const FEATURE_TABS = [
-  { to: '/jobs',     label: 'Job Market' },
   { to: '/learning', label: 'Learning Hub' },
   { to: '/cv',       label: 'CV Manager' },
   { to: '/deploy',   label: 'Deployment Lab' },

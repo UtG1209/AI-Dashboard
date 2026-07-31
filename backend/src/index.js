@@ -4,7 +4,6 @@ const express = require('express');
 const cors = require('cors');
 
 const newsRoutes = require('./routes/news');
-const jobsRoutes = require('./routes/jobs');
 const cvRoutes = require('./routes/cv');
 const learningRoutes = require('./routes/learning');
 
@@ -24,7 +23,6 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api/news', newsRoutes);
-app.use('/api/jobs', jobsRoutes);
 app.use('/api/cv', cvRoutes);
 app.use('/api/learning', learningRoutes);
 

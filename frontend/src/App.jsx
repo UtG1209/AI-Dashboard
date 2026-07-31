@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import CompanyTab from './tabs/CompanyTab';
-import JobMarket from './tabs/JobMarket';
 import LearningHub from './tabs/LearningHub';
 import CVManager from './tabs/CVManager';
 import DeploymentLab from './tabs/DeploymentLab';
@@ -15,7 +14,6 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/company/anthropic" replace />} />
             <Route path="/company/:slug" element={<CompanyTab />} />
-            <Route path="/jobs"     element={<JobMarket />} />
             <Route path="/learning" element={<LearningHub />} />
             <Route path="/cv"       element={<CVManager />} />
             <Route path="/deploy"   element={<DeploymentLab />} />

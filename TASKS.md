@@ -4,7 +4,7 @@
 > Update status by moving tasks between sections. Mirror every change in `docs/tasks-dashboard.html`.
 > Always include the date a task is started or completed.
 >
-> All work on `main`. Implemented to date: scaffold, company-news, learning-board (phase 1+2), cv-manager, responsive-design. Remaining approved plans: job-market, deployment. See `docs/plans/` for all specs.
+> All work on `main`. Implemented to date: scaffold, company-news, learning-board (phase 1+2), cv-manager, responsive-design. Remaining approved plans: deployment. See `docs/plans/` for all specs.
 
 ## Legend
 - Priority: `P0` critical · `P1` high · `P2` medium · `P3` low
@@ -19,16 +19,6 @@ _Nothing in progress._
 
 ## Planning
 _Approved plans ready to implement. See `docs/plans/` for full specs._
-
-### Job Market · `docs/plans/2026-05-29_job-market.md`
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #017a | P2 | Job Market tab — Adzuna API integration + job listings display | `[job-market]` | 2026-05-26 |
-| #017b | P2 | Skills frequency chart (ranked bar chart from listings) | `[job-market]` | 2026-05-26 |
-| #017c | P2 | Filter by role (MLE, Data Scientist, AI Engineer, Research Scientist) | `[job-market]` | 2026-05-26 |
-| #017d | P2 | Filter by location / remote | `[job-market]` | 2026-05-26 |
-| #033 | P2 | Backend jobs routes — proxy Adzuna API, cache listings in Postgres | `[job-market]` | 2026-05-26 |
 
 ### Deployment · `docs/plans/2026-05-29_deployment.md`
 
@@ -50,12 +40,6 @@ _No approved plan yet for these tasks._
 | #013c | P2 | Search / filter within company news feed (client-side) | `[company-news]` | 2026-05-26 |
 | #013d | P2 | Auto-refresh every 30 min + manual refresh button | `[company-news]` | 2026-05-26 |
 | #022 | P3 | Bookmark / mark-as-read on news items | `[company-news]` | 2026-05-25 |
-
-### Job Market
-
-| ID | Priority | Task | Tag | Added |
-|----|----------|------|-----|-------|
-| #017e | P3 | Salary range display where available | `[job-market]` | 2026-05-26 |
 
 ### CV Manager
 

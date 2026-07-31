@@ -1,8 +1,8 @@
-# Personal Assistant Desktop App — Design Spec
+# Axon — Personal Assistant Desktop App — Design Spec
 
 **Date:** 2026-08-01
 **Status:** Approved design, pending user spec review
-**Working name:** Cortex (rename any time before Phase 1 ships)
+**Name:** Axon (chosen by user)
 
 ## 1. What This Is
 
@@ -145,6 +145,8 @@ own vault.
 | **Writing** | [humanizer](https://github.com/blader/humanizer), [beautiful-prose](https://claudemarketplaces.com/skills/sickn33/antigravity-awesome-skills/beautiful-prose) | chat-only | Humanized, well-crafted message/prose writing |
 | **Paper Summarizer** | [Deep-Research-skills](https://github.com/Weizhena/Deep-Research-skills), [notebooklm](https://claudemarketplaces.com/skills/pleaseprompto/notebooklm-skill/notebooklm) | read files + web | User drops PDFs / arXiv links; output = visual explainer (method diagrams, figures, key results) in the artifacts pane, exported to vault. NotebookLM offloads bulk document Q&A/summarization to save Claude subscription tokens; Claude orchestrates and produces the final explainer. |
 | **Deep Research** | [Deep-Research-skills](https://github.com/Weizhena/Deep-Research-skills), [notebooklm](https://claudemarketplaces.com/skills/pleaseprompto/notebooklm-skill/notebooklm) | web + read files | Topic in → multi-step research → artifact-style report with diagrams |
+
+| **Coding** | Karpathy skills (user supplies the exact repo/marketplace URL in the builder) | read files + write files + run code | Code writing/review guided by the Karpathy skill set |
 
 Any other skill (e.g. arbitrary marketplace URLs) can be added to any section via the
 builder.
